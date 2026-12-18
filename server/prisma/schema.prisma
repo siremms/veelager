@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  STAFF
+  ADMIN
+  LANDLORD
+}
+
+enum RoomStatus {
+  VACANT
+  RESERVED
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum ApplicationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WAITLISTED
+}
+
+enum LeaseStatus {
+  DRAFT
+  AWAITING_SIGNATURE
+  ACTIVE
+  ENDED
+  TERMINATED
+}
+
+enum PaymentType {
+  APPLICATION_FEE
+  DEPOSIT
+  RENT
+  SERVICE_FEE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum ThreadType {
+  SUPPORT
+  APPLICATION
+  HOUSE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  phone         String?   @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  role          Role      @default(MEMBER)
+  isVerified    Boolean   @default(false)
+  avatarUrl     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  profile       Profile?
+  applications  Application[]
+  leases        Lease[]
+  payments      Payment[]
+  messages      Message[]
+  threads       ThreadParticipant[]
+  notifications Notification[]
+}
+
+model Profile {
+  id               String  @id @default(cuid())
+  userId           String  @unique
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occupation       String?
+  bio              String?
+  gender           String?
+  lifestyleTags    String[]
+  emergencyName    String?
+  emergencyPhone   String?
+  idDocUrl         String?
+  kycStatus        String  @default("UNVERIFIED")
+}
+
+// ---------- Multi-city geo hierarchy ----------
+model City {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  state         String
+  isActive      Boolean        @default(true)
+  neighborhoods Neighborhood[]
+  createdAt     DateTime       @default(now())
+}
+
+model Neighborhood {
+  id       String     @id @default(cuid())
+  cityId   String
+  city     City       @relation(fields: [cityId], references: [id])
+  name     String
+  properties Property[]
+
+  @@unique([cityId, name])
+}
+
+model Property {
+  id             String       @id @default(cuid())
+  neighborhoodId String
+  neighborhood   Neighborhood @relation(fields: [neighborhoodId], references: [id])
+  name           String
+  address        String
+  description    String?
+  amenities      String[]
+  houseRules     String[]
+  photos         String[]
+  createdAt      DateTime     @default(now())
+  units          Unit[]
+}
+
+model Unit {
+  id           String   @id @default(cuid())
+  propertyId   String
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name         String
+  type         String   // "shared_flat", "studio", "whole_flat"
+  serviceFee   Int      @default(0) // naira
+  createdAt    DateTime @default(now())
+  rooms        Room[]
+}
+
+model Room {
+  id           String     @id @default(cuid())
+  unitId       String
+  unit         Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  label        String
+  rent         Int        // annual rent in naira (stored as whole naira)
+  deposit      Int
+  status       RoomStatus @default(VACANT)
+  genderPref   String?    // "ANY" | "MALE" | "FEMALE"
+  availableFrom DateTime?
+  photos       String[]
+  createdAt    DateTime   @default(now())
+  applications Application[]
+  leases       Lease[]
+}
+
+model Application {
+  id          String            @id @default(cuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id])
+  roomId      String
+  room        Room              @relation(fields: [roomId], references: [id])
+  status      ApplicationStatus @default(PENDING)
+  formData    Json
+  reviewedBy  String?
+  reviewNote  String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  lease       Lease?
+}
+
+model Lease {
+  id            String      @id @default(cuid())
+  applicationId String      @unique
+  application   Application @relation(fields: [applicationId], references: [id])
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  roomId        String
+  room          Room        @relation(fields: [roomId], references: [id])
+  startDate     DateTime
+  endDate       DateTime
+  rent          Int
+  deposit       Int
+  status        LeaseStatus @default(DRAFT)
+  signedPdfUrl  String?
+  createdAt     DateTime    @default(now())
+  payments      Payment[]
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  leaseId   String?
+  lease     Lease?        @relation(fields: [leaseId], references: [id])
+  type      PaymentType
+  amount    Int
+  status    PaymentStatus @default(PENDING)
+  reference String        @unique
+  paidAt    DateTime?
+  createdAt DateTime      @default(now())
+}
+
+model ChatThread {
+  id           String              @id @default(cuid())
+  type         ThreadType
+  title        String?
+  unitId       String?
+  createdAt    DateTime            @default(now())
+  participants ThreadParticipant[]
+  messages     Message[]
+}
+
+model ThreadParticipant {
+  id       String     @id @default(cuid())
+  threadId String
+  thread   ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User       @relation(fields: [userId], references: [id])
+  lastRead DateTime?
+
+  @@unique([threadId, userId])
+}
+
+model Message {
+  id        String     @id @default(cuid())
+  threadId  String
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User       @relation(fields: [senderId], references: [id])
+  body      String
+  createdAt DateTime   @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+}
