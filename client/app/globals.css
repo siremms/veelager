@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-primary: #3E2415;
+  --brand-secondary: #C8623B;
+  --brand-accent: #D2691E;
+  --brand-highlight: #E8B84B;
+}
+
+html, body { background: #FFFFFF; color: var(--brand-primary); }
+body { font-family: var(--font-inter), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* Hide scrollbar but keep scroll for mobile feel */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Safe area for iOS bottom nav */
+.pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
