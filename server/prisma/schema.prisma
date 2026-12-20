@@ -51,6 +51,13 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum PaymentPlan {
+  MONTHLY
+  QUARTERLY
+  SEMI_ANNUAL
+  ANNUAL
+}
+
 enum ThreadType {
   SUPPORT
   APPLICATION
@@ -137,6 +144,7 @@ model Unit {
   name         String
   type         String
   serviceFee   Int      @default(0)
+  capacity     Int      @default(0)
   createdAt    DateTime @default(now())
   rooms        Room[]
 }
@@ -146,7 +154,7 @@ model Room {
   unitId        String      @db.ObjectId
   unit          Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
   label         String
-  rent          Int
+  annualRent    Int
   deposit       Int
   status        RoomStatus  @default(VACANT)
   genderPref    String?
@@ -158,18 +166,39 @@ model Room {
 }
 
 model Application {
-  id          String            @id @default(auto()) @map("_id") @db.ObjectId
-  userId      String            @db.ObjectId
-  user        User              @relation(fields: [userId], references: [id])
-  roomId      String            @db.ObjectId
-  room        Room              @relation(fields: [roomId], references: [id])
-  status      ApplicationStatus @default(PENDING)
-  formData    Json
-  reviewedBy  String?
-  reviewNote  String?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  lease       Lease?
+  id           String            @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String            @db.ObjectId
+  user         User              @relation(fields: [userId], references: [id])
+  roomId       String            @db.ObjectId
+  room         Room              @relation(fields: [roomId], references: [id])
+  status       ApplicationStatus @default(PENDING)
+
+  fullName         String?
+  phone            String?
+  dateOfBirth      DateTime?
+  gender           String?
+  occupation       String?
+  employerOrSchool String?
+  moveInDate       DateTime?
+  stayDuration     String?
+
+  idType        String?
+  idNumber      String?
+  idDocumentUrl String?
+
+  emergencyName  String?
+  emergencyPhone String?
+
+  paymentPlan PaymentPlan?
+  note        String?
+
+  formData   Json?
+  reviewedBy String?
+  reviewNote String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lease     Lease?
 }
 
 model Lease {
@@ -191,17 +220,19 @@ model Lease {
 }
 
 model Payment {
-  id        String        @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String        @db.ObjectId
-  user      User          @relation(fields: [userId], references: [id])
-  leaseId   String?       @db.ObjectId
-  lease     Lease?        @relation(fields: [leaseId], references: [id])
-  type      PaymentType
-  amount    Int
-  status    PaymentStatus @default(PENDING)
-  reference String        @unique
-  paidAt    DateTime?
-  createdAt DateTime      @default(now())
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String        @db.ObjectId
+  user        User          @relation(fields: [userId], references: [id])
+  leaseId     String?       @db.ObjectId
+  lease       Lease?        @relation(fields: [leaseId], references: [id])
+  type        PaymentType
+  amount      Int
+  plan        PaymentPlan?
+  installment Int?
+  status      PaymentStatus @default(PENDING)
+  reference   String        @unique
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
 }
 
 model ChatThread {

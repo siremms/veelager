@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { TopBar } from "@/components/TopBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getUser } from "@/lib/auth";
-import { ArrowRight, Home, MessageCircle, Wallet, ClipboardList, PlusSquare, Users } from "lucide-react";
+import { ArrowRight, Home, MessageCircle, Wallet, MapPin, ClipboardList, PlusSquare, Users } from "lucide-react";
 
 export default function DashboardPage() {
   const user = getUser();
@@ -20,7 +20,8 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <TopBar title="Home" />
+      {/* <TopBar title="Home" /> */}
+      <TopBar />
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
         <div>
           <h2 className="font-display text-2xl font-semibold text-brand-primary">
@@ -49,7 +50,7 @@ export default function DashboardPage() {
             <span className="text-xs text-brand-primary font-medium">Payments</span>
           </Link>
 
-          {isStaff && (
+          {/* {isStaff && (
             <>
               <Link href="/admin" className="rounded-2xl bg-brand-highlight/20 border border-brand-highlight/40 p-4 flex flex-col items-center gap-2 hover:border-brand-secondary transition-colors">
                 <ClipboardList size={22} className="text-brand-primary" />
@@ -60,7 +61,24 @@ export default function DashboardPage() {
                 <span className="text-brand-primary font-medium text-xs">Add property</span>
               </Link>
             </>
-          )}
+          )} */}
+
+          {isStaff && (
+  <>
+          <Link href="/admin" className="rounded-2xl bg-brand-highlight/20 border border-brand-highlight/40 p-4 flex flex-col items-center gap-2 hover:border-brand-secondary transition-colors">
+            <ClipboardList size={22} className="text-brand-primary" />
+            <span className="text-brand-primary font-medium text-xs">Applications</span>
+          </Link>
+          <Link href="/admin/properties" className="rounded-2xl bg-brand-highlight/20 border border-brand-highlight/40 p-4 flex flex-col items-center gap-2 hover:border-brand-secondary transition-colors">
+            <PlusSquare size={22} className="text-brand-primary" />
+            <span className="text-brand-primary font-medium text-xs">Add property</span>
+          </Link>
+          <Link href="/admin/locations" className="rounded-2xl bg-brand-highlight/20 border border-brand-highlight/40 p-4 flex flex-col items-center gap-2 hover:border-brand-secondary transition-colors">
+            <MapPin size={22} className="text-brand-primary" />
+            <span className="text-brand-primary font-medium text-xs">Locations</span>
+          </Link>
+        </>
+      )}
         </div>
 
         <section>
@@ -80,6 +98,11 @@ export default function DashboardPage() {
                     <div className="text-xs text-brand-muted mt-1">
                       Applied {new Date(a.createdAt).toLocaleDateString()}
                     </div>
+                    {a.paymentPlan && (
+                      <div className="text-xs text-brand-muted mt-0.5">
+                        Plan: {a.paymentPlan.replace("_", " ").toLowerCase()}
+                      </div>
+                    )}
                   </div>
                   <StatusBadge status={a.status} />
                 </div>

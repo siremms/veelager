@@ -2,7 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { requireAuth, requireRole } from "../middleware/auth";
+import { requireAuth } from "../middleware/auth";
 
 const router = Router();
 
@@ -22,15 +22,19 @@ const upload = multer({
   storage,
   limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const ok = /^image\/(jpeg|png|webp|gif)$|^video\/(mp4|webm|quicktime)$/.test(file.mimetype);
+    const ok = /^image\/(jpeg|png|webp|gif)$|^application\/pdf$|^video\/(mp4|webm|quicktime)$/.test(file.mimetype);
     cb(null, ok);
   },
 });
 
-router.post("/", requireAuth, requireRole("ADMIN", "STAFF"), upload.single("file"), (req, res) => {
+// Any authenticated user can upload (needed for ID docs on applications)
+router.post("/", requireAuth, upload.single("file"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file" });
   const url = `/uploads/${req.file.filename}`;
-  res.json({ url, type: req.file.mimetype.startsWith("video") ? "video" : "image" });
+  res.json({
+    url,
+    type: req.file.mimetype.startsWith("video") ? "video" : req.file.mimetype === "application/pdf" ? "pdf" : "image",
+  });
 });
 
 export default router;

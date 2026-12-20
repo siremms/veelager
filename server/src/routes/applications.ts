@@ -7,11 +7,21 @@ const router = Router();
 
 const applySchema = z.object({
   roomId: z.string(),
-  formData: z.object({
-    occupation: z.string().optional(),
-    moveInDate: z.string().optional(),
-    note: z.string().optional(),
-  }),
+  fullName: z.string().min(1),
+  phone: z.string().min(5),
+  dateOfBirth: z.string().optional(),
+  gender: z.string().optional(),
+  occupation: z.string().optional(),
+  employerOrSchool: z.string().optional(),
+  moveInDate: z.string().optional(),
+  stayDuration: z.string().optional(),
+  idType: z.string().min(1),
+  idNumber: z.string().min(1),
+  idDocumentUrl: z.string().min(1),
+  emergencyName: z.string().optional(),
+  emergencyPhone: z.string().optional(),
+  paymentPlan: z.enum(["MONTHLY", "QUARTERLY", "SEMI_ANNUAL", "ANNUAL"]),
+  note: z.string().optional(),
 });
 
 router.post("/", requireAuth, async (req: AuthReq, res) => {
@@ -24,11 +34,26 @@ router.post("/", requireAuth, async (req: AuthReq, res) => {
   });
   if (!room) return res.status(404).json({ error: "Room not found" });
 
+  const d = parsed.data;
   const app = await prisma.application.create({
     data: {
       userId: req.user!.userId,
       roomId: room.id,
-      formData: parsed.data.formData,
+      fullName: d.fullName,
+      phone: d.phone,
+      dateOfBirth: d.dateOfBirth ? new Date(d.dateOfBirth) : null,
+      gender: d.gender,
+      occupation: d.occupation,
+      employerOrSchool: d.employerOrSchool,
+      moveInDate: d.moveInDate ? new Date(d.moveInDate) : null,
+      stayDuration: d.stayDuration,
+      idType: d.idType,
+      idNumber: d.idNumber,
+      idDocumentUrl: d.idDocumentUrl,
+      emergencyName: d.emergencyName,
+      emergencyPhone: d.emergencyPhone,
+      paymentPlan: d.paymentPlan,
+      note: d.note,
     },
   });
 
@@ -47,7 +72,7 @@ router.post("/", requireAuth, async (req: AuthReq, res) => {
       data: {
         threadId: thread.id,
         senderId: staff.id,
-        body: `Hi! We received your application for ${room.unit.property.name} — ${room.label}. We'll review it and get back to you shortly.`,
+        body: `Hi ${d.fullName}, we received your application for ${room.unit.property.name} — ${room.label}. We'll review it and get back to you shortly.`,
       },
     });
   }
@@ -82,7 +107,6 @@ router.patch("/:id/review", requireAuth, requireRole("ADMIN", "STAFF"), async (r
     data: { status, reviewNote, reviewedBy: (req as AuthReq).user!.userId },
   });
 
-  // If approved, mark the room occupied
   if (status === "APPROVED") {
     await prisma.room.update({
       where: { id: app.roomId },
